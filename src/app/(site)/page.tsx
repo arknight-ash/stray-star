@@ -189,30 +189,41 @@ export default async function HomePage() {
           {/* ② 星枢AI 主卡：独占一行，是首页除 hero 之外唯一带光斑的块 */}
           <AgentSpotlight />
 
-          {/* ③ 三张彩色功能卡（星枢AI 已提为上方主卡） */}
-          <section aria-label="功能入口" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {FEATURES.map(({ href, title, desc, Icon, tint }) => (
-              <Link
-                key={href}
-                href={href}
-                className="glass-card group relative p-4 transition-colors duration-star ease-star hover:border-accent-500/60"
-              >
-                <span
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-btn"
-                  style={{ backgroundColor: `color-mix(in srgb, ${tint} 20%, transparent)` }}
-                  aria-hidden
+          {/* ③ Bento 功能入口：一张横向主卡 + 两张方卡，一卡一主题 */}
+          <section aria-label="功能入口" className="grid gap-3 sm:grid-cols-2">
+            {FEATURES.map(({ href, title, desc, Icon, tint }, idx) => {
+              const wide = idx === 0;
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  className={`glass-card group relative p-4 transition-colors duration-star ease-star hover:border-accent-500/60 ${
+                    wide ? 'sm:col-span-2 sm:flex sm:items-center sm:gap-5 sm:p-5' : ''
+                  }`}
                 >
-                  <Icon size={20} strokeWidth={1.75} style={{ color: tint }} />
-                </span>
-                <ArrowUpRight
-                  size={15}
-                  aria-hidden
-                  className="absolute right-4 top-4 text-lo transition-colors duration-star ease-star group-hover:text-hi"
-                />
-                <h2 className="mt-3 text-sm font-medium text-hi">{title}</h2>
-                <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-lo">{desc}</p>
-              </Link>
-            ))}
+                  <span
+                    className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-btn ${
+                      wide ? 'h-12 w-12' : ''
+                    }`}
+                    style={{ backgroundColor: `color-mix(in srgb, ${tint} 20%, transparent)` }}
+                    aria-hidden
+                  >
+                    <Icon size={wide ? 22 : 20} strokeWidth={1.75} style={{ color: tint }} />
+                  </span>
+                  <span className={wide ? 'min-w-0' : ''}>
+                    <h2 className={`text-sm font-medium text-hi ${wide ? '' : 'mt-3'}`}>{title}</h2>
+                    <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-lo">
+                      {desc}
+                    </p>
+                  </span>
+                  <ArrowUpRight
+                    size={15}
+                    aria-hidden
+                    className="absolute right-4 top-4 text-lo transition-colors duration-star ease-star group-hover:text-hi"
+                  />
+                </Link>
+              );
+            })}
           </section>
 
           {/* ④ 最近记录 + 快捷入口 */}
@@ -302,17 +313,17 @@ export default async function HomePage() {
             </section>
 
             {/* 快捷入口 */}
-            <section aria-label="快捷入口" className="glass-card p-4">
+            <section aria-label="快捷入口" className="glass-card flex flex-col p-4">
               <h2 className="mb-3 flex items-center gap-2 text-sm font-medium text-hi">
                 <Zap size={15} className="text-accent-400" aria-hidden />
                 快捷入口
               </h2>
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid flex-1 grid-cols-2 gap-2.5">
                 {QUICK_ENTRIES.map(({ href, title, desc, Icon }) => (
                   <Link
                     key={href}
                     href={href}
-                    className="group rounded-card bg-space-800/70 p-3 ring-1 ring-space-700/70 transition-colors duration-star ease-star hover:ring-accent-500/60"
+                    className="group flex flex-col rounded-card bg-space-800/70 p-3 ring-1 ring-space-700/70 transition-colors duration-star ease-star hover:ring-accent-500/60"
                   >
                     <span
                       className="inline-flex h-9 w-9 items-center justify-center rounded-btn"
@@ -410,48 +421,42 @@ export default async function HomePage() {
               </Link>
             </div>
 
-            <div className="flex items-center gap-4">
-              <div
-                className="grid h-20 w-20 shrink-0 place-items-center rounded-full shadow-glow"
-                style={{ backgroundImage: 'var(--grad-cta)' }}
-              >
-                <div className="text-center">
-                  <Star size={14} className="mx-auto text-hi" aria-hidden />
-                  <p className="data-mono text-xl font-medium leading-tight text-hi">
-                    {animals.length}
-                  </p>
-                </div>
+            <dl className="grid grid-cols-2 gap-2">
+              <div className="rounded-btn bg-space-800/70 p-3 ring-1 ring-space-700/70">
+                <dt className="sr-only">已点亮星星</dt>
+                <dd className="data-mono text-2xl font-medium leading-none text-hi">
+                  {animals.length}
+                </dd>
+                <dd className="mt-1.5 text-[11px] text-lo">已点亮星星</dd>
               </div>
-              <p className="text-xs text-lo">
-                已点亮星星
-                <br />
-                <span className="mt-1 inline-block text-[11px]">
-                  校园里被认识的小家伙
-                </span>
-              </p>
-
-              <dl className="ml-auto space-y-2 text-right">
-                <div>
-                  <dt className="sr-only">今日投喂</dt>
-                  <dd className="data-mono text-lg leading-tight" style={{ color: 'var(--star-green)' }}>
-                    {todayFeeding}
-                  </dd>
-                  <dd className="text-[11px] text-lo">今日投喂</dd>
-                </div>
-                <div>
-                  <dt className="sr-only">照片记录</dt>
-                  <dd className="data-mono text-lg leading-tight text-accent-300">{photoCount}</dd>
-                  <dd className="text-[11px] text-lo">照片记录</dd>
-                </div>
-                <div>
-                  <dt className="sr-only">今日记录</dt>
-                  <dd className="data-mono text-lg leading-tight" style={{ color: 'var(--star-yellow)' }}>
-                    {todayCount}
-                  </dd>
-                  <dd className="text-[11px] text-lo">今日记录</dd>
-                </div>
-              </dl>
-            </div>
+              <div className="rounded-btn bg-space-800/70 p-3 ring-1 ring-space-700/70">
+                <dt className="sr-only">今日投喂</dt>
+                <dd
+                  className="data-mono text-2xl font-medium leading-none"
+                  style={{ color: 'var(--star-green)' }}
+                >
+                  {todayFeeding}
+                </dd>
+                <dd className="mt-1.5 text-[11px] text-lo">今日投喂</dd>
+              </div>
+              <div className="rounded-btn bg-space-800/70 p-3 ring-1 ring-space-700/70">
+                <dt className="sr-only">照片记录</dt>
+                <dd className="data-mono text-2xl font-medium leading-none text-accent-300">
+                  {photoCount}
+                </dd>
+                <dd className="mt-1.5 text-[11px] text-lo">照片记录</dd>
+              </div>
+              <div className="rounded-btn bg-space-800/70 p-3 ring-1 ring-space-700/70">
+                <dt className="sr-only">今日记录</dt>
+                <dd
+                  className="data-mono text-2xl font-medium leading-none"
+                  style={{ color: 'var(--star-yellow)' }}
+                >
+                  {todayCount}
+                </dd>
+                <dd className="mt-1.5 text-[11px] text-lo">今日记录</dd>
+              </div>
+            </dl>
           </section>
 
           {/* 校园热门：按记录数排序的真实热度 */}

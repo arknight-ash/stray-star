@@ -1,0 +1,11 @@
+/**
+ * Bento 改版 · 玻璃卡边缘高光（2026-12-26）
+ *
+ * 只加一条内阴影高光（沿用 accent-300 的低透明度），不改背景色、不改配色：
+ * 让 glass-card 的顶边出现 1px 的"受光面"，卡片有厚度，信息块更像 Bento 方砖。
+ * 撤回：删除本文件并移除 layout.tsx 中的 import。
+ */
+
+.glass-card {
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--accent-300) 16%, transparent);
+}
