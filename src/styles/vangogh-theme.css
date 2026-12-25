@@ -1,6 +1,6 @@
 
 /**
- * 梵高《星夜》皮肤（2026-12-26 · 油画背景版）
+ * 梵高《星夜》皮肤（2026-12-26 · 生成式油画背景版）
  *
  * 三色：绵纸白 #FAF7F0 / 群青蓝 #1A429A / 铬金黄 #F6C324。
  * 上一个版本仅平铺色带；本版在星空层叠了三组螺旋笔触（内嵌 SVG，模糊后像油画笔触）
@@ -28,26 +28,40 @@
   --star-yellow: #f6c324;
 }
 
-/* 星空层：铺一张自绘的《星夜》风油画（public/images/vangogh-sky.svg）——
-   大旋涡、月牙金晕、绵纸白云带、远山、小教堂与柏树剪影，纯 SVG 绘制不依赖外部素材。 */
+/* 星空层：铺生成的《星月夜》风油画（public/images/vangogh-sky.jpg，2400x1371）——
+   厚重笔触、旋涡星云、暖黄月亮、右侧丝柏与下方村庄；叠夜色滤镜后整体偏暗，不抢卡片。 */
 .starfield {
   opacity: 1;
-  background-image: url('/images/vangogh-sky.svg');
+  background-image: url('/images/vangogh-sky.jpg');
   background-size: cover;
-  background-position: center 36%;
+  background-position: center 42%;
   background-repeat: no-repeat;
+  filter: brightness(0.82) saturate(1.04);
 }
 
-/* 夜色遮罩：压住画面亮度，保证卡片与正文在油画上依然清晰 */
+/* 夜色遮罩：加深四周与底部，保证正文和卡片可读 */
 .starfield::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    180deg,
-    rgba(8, 22, 51, 0.28) 0%,
-    rgba(8, 22, 51, 0.42) 55%,
-    rgba(8, 22, 51, 0.62) 100%
-  );
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(8, 22, 51, 0.18) 0%,
+      rgba(8, 22, 51, 0.06) 42%,
+      rgba(8, 22, 51, 0.36) 100%
+    ),
+    radial-gradient(
+      120% 92% at 50% 40%,
+      transparent 42%,
+      rgba(8, 22, 51, 0.32) 100%
+    );
   pointer-events: none;
+}
+
+/* 这一版让玻璃更"薄"：降低模糊半径，让油画的笔触从卡片下面透出来 */
+.glass-card {
+  background-color: color-mix(in srgb, var(--space-800) 54%, transparent);
+  -webkit-backdrop-filter: blur(9px) saturate(130%);
+  backdrop-filter: blur(9px) saturate(130%);
 }
