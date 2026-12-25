@@ -165,8 +165,9 @@
 
 ### 7.1 识别（S3）
 **链路**：`app/api/identify` → `lib/api/identify-contract.ts`（入参 Zod）→ `lib/identify/pipeline.ts`
-图片 → 浏览器端压缩 → AI 视觉结构化输出（Zod 校验） → 与库内 `features` 做字面覆盖率比对 → 融合打分 → 命中则更新 `AnimalPhoto`，未命中则 `create-animal` 点亮新星。
-**阈值按"覆盖率"标定，所以 `Animal.features` 不能为空**——这是 schema 注释里写死的原因。
+图片 → 浏览器端压缩 → 双路并行：① 本地 CLIP 视觉塔（`lib/ai/image-embed.ts`，`Xenova/clip-vit-base-patch32` q8，512 维，缓存 `.models/`）对照片编码，查 `AnimalPhoto.imageEmbedding` / `Animal.imageEmbedding`（HNSW）；② AI 视觉模型以 `temperature=0` + 固定槽位词表抽外观特征，转文本向量并算关键词覆盖率 → 融合打分 `0.8×图像余弦 + 0.2×关键词` → 命中则更新 `AnimalPhoto`，未命中则 `create-animal` 点亮新星。
+**图像余弦是身份主证据**（同图 = 1.000，视觉模型挂掉时依然能认出归档个体）；当图像相似度 ≥0.90 时可越过「实词 ≥4」与「视觉置信 <0.6」两道闸门，但 `top1−top2 ≥0.08` 的防撞脸闸门一律保留。CLIP 不可用时 `degraded.image=true`，前端显式提示并退回文字路。
+`Animal.features` 仍不能为空（关键词路与文本向量需要），新库请先跑 `npm run ai:clip:backfill` 生成图像向量；`npm run ai:clip:selftest` 校验同图一致性与归档照片覆盖率。
 
 ### 7.2 健康评估（S5）
 `assess.ts` 编排 → AI 输出 → `reconcile.ts` 强制校正（`SEVERE` 必须 `needsVet: true`；禁止"保证治好"类措辞）→ `derive.ts` 落三色档。

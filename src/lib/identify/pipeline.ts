@@ -5,7 +5,9 @@ import { prisma } from '../db';
 import { writeAudit } from '../db/audit';
 import {
   searchAnimalsByEmbedding,
+  searchAnimalsByImageEmbedding,
   searchPhotosByEmbedding,
+  searchPhotosByImageEmbedding,
   type AnimalVectorHit,
 } from '../db/vector';
 import { log } from '../logger';
@@ -14,6 +16,7 @@ import { moderateText } from '../safety/moderation';
 import type { AnimalSummary, IdentifyData, IdentifyInject } from '../api/identify-contract';
 import type { ErrCode } from '../http';
 import { VISION_TRUST_FLOOR } from '../constants';
+import { encodeImage } from '../ai/image-embed';
 import {
   embedForRetrieval,
   fingerprintText,
@@ -81,8 +84,9 @@ export async function runIdentify(req: IdentifyRequest): Promise<IdentifyResult>
   }
   const note = guarded.value.slice(0, 200);
 
-  const degraded = { vision: !hasImage, embedding: false };
-  const timing = { vision: 0, embed: 0, search: 0 };
+  const degraded = { vision: !hasImage, embedding: false, image: !hasImage };
+  const timing = { vision: 0, embed: 0, search: 0, clip: 0 };
+  let imageBytes: Uint8Array | null = null;
 
   /* ── 1. 物种判定：失败/超时都不中断 ───────────────────────── */
   let species: SpeciesResult = {
@@ -101,8 +105,10 @@ export async function runIdentify(req: IdentifyRequest): Promise<IdentifyResult>
       if (!image) {
         // 有图但读不出来（文件被清理 / 不是本站文件）：按无视觉继续，别让整条链路 500
         degraded.vision = true;
+        degraded.image = true;
         log.warn('identify.vision_no_bytes', { photoUrl: req.photoUrl ?? null });
       } else {
+        imageBytes = image.data;
         const base64 = Buffer.from(image.data).toString('base64');
         const prompt = note
           ? `请判断照片中的动物物种与外观特征。现场补充描述：${note}`
@@ -115,7 +121,7 @@ export async function runIdentify(req: IdentifyRequest): Promise<IdentifyResult>
           // 总预算 = 整条降级链（主模型 + 两个备选）各 15s，再留 4s 余量。
           // 单模型单次尝试的预算由 AI_ATTEMPT_TIMEOUT_MS 控制，超时就换下一家，
           // 不会让主模型一个人把总预算吃光（那正是"转 30 秒然后认不出来"的原因）。
-          { intent: 'SPECIES', timeoutMs: 40_000 },
+          { intent: 'SPECIES', timeoutMs: 40_000, temperature: 0 },
         );
 
         // 契约里 features / note 有 default()，但 Zod 的 input 侧仍是可选的，这里显式兜底
@@ -168,6 +174,22 @@ export async function runIdentify(req: IdentifyRequest): Promise<IdentifyResult>
   }
   timing.embed = Date.now() - tEmbed;
 
+  /* ── 2b. CLIP 图像向量：身份主证据，与视觉模型写出的措辞无关 ── */
+  let imageVector: number[] | null = null;
+  const tClip = Date.now();
+  if (imageBytes) {
+    try {
+      imageVector = await encodeImage(imageBytes);
+      if (!imageVector) degraded.image = true;
+    } catch (err) {
+      degraded.image = true;
+      log.error('identify.clip_failed', {
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+  timing.clip = Date.now() - tClip;
+
   /* ── 3. 候选池 ───────────────────────────────────────────────
    * 有可信视觉向量 → 走 pgvector 双路检索（照片 ∪ 个体，按个体去重取最高分）；
    * 没有可信向量 → 退化为全量候选 + 纯关键词比对。
@@ -178,7 +200,7 @@ export async function runIdentify(req: IdentifyRequest): Promise<IdentifyResult>
   const tSearch = Date.now();
   const injectedHits = req.inject?.hits;
   if (injectedHits) {
-    for (const hit of injectedHits) mergeMax(merged, hit);
+    for (const hit of injectedHits) mergeHit(merged, hit);
   } else {
     if (vector) {
       try {
@@ -186,7 +208,7 @@ export async function runIdentify(req: IdentifyRequest): Promise<IdentifyResult>
           searchPhotosByEmbedding(prisma, vector, 8),
           searchAnimalsByEmbedding(prisma, vector, 5),
         ]);
-        for (const hit of [...photos, ...animals]) mergeMax(merged, hit);
+        for (const hit of [...photos, ...animals]) mergeHit(merged, hit);
       } catch (err) {
         log.error('identify.search_failed', {
           error: err instanceof Error ? err.message : String(err),
@@ -194,8 +216,22 @@ export async function runIdentify(req: IdentifyRequest): Promise<IdentifyResult>
         degraded.embedding = true;
       }
     }
+    if (imageVector) {
+      try {
+        const [photos, animals] = await Promise.all([
+          searchPhotosByImageEmbedding(prisma, imageVector, 8),
+          searchAnimalsByImageEmbedding(prisma, imageVector, 5),
+        ]);
+        for (const hit of [...photos, ...animals]) mergeHit(merged, hit);
+      } catch (err) {
+        log.error('identify.image_search_failed', {
+          error: err instanceof Error ? err.message : String(err),
+        });
+        degraded.image = true;
+      }
+    }
     if (!merged.size) {
-      for (const hit of await allCandidates()) mergeMax(merged, hit);
+      for (const hit of await allCandidates()) mergeHit(merged, hit);
     }
   }
   timing.search = Date.now() - tSearch;
@@ -313,9 +349,17 @@ async function persistPhoto(file: File, ip?: string): Promise<string | null> {
   }
 }
 
-function mergeMax(into: Map<string, AnimalVectorHit>, hit: AnimalVectorHit): void {
+/** 合并同一动物的多源命中：文本向量分与 CLIP 图像分各自取最高，互不覆盖 */
+function mergeHit(into: Map<string, AnimalVectorHit>, hit: AnimalVectorHit): void {
   const existing = into.get(hit.id);
-  if (!existing || hit.score > existing.score) into.set(hit.id, hit);
+  if (!existing) {
+    into.set(hit.id, { ...hit });
+    return;
+  }
+  if ((hit.score ?? 0) > (existing.score ?? 0)) existing.score = hit.score;
+  if (hit.imageScore != null && (existing.imageScore ?? -1) < hit.imageScore) {
+    existing.imageScore = hit.imageScore;
+  }
 }
 
 /** 无可信向量时的兜底候选池：全量个体，vectorScore 记 0 */

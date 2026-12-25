@@ -1,5 +1,5 @@
 import type { PrismaClient } from '@prisma/client';
-import { EMBEDDING_DIM } from '../constants';
+import { EMBEDDING_DIM, IMAGE_EMBED_DIM } from '../constants';
 
 /**
  * pgvector 检索。
@@ -29,6 +29,55 @@ export interface AnimalVectorHit {
   /** 个体外观特征：结果页「AI 看到了什么」与关键词路比对都要用 */
   features: string[];
   score: number;
+  /** CLIP 图像余弦相似度（仅图像路命中时有值） */
+  imageScore?: number | null;
+}
+
+export function toImageVectorLiteral(embedding: number[]): string {
+  if (embedding.length !== IMAGE_EMBED_DIM) {
+    throw new Error(
+      `CLIP 图像向量应为 ${IMAGE_EMBED_DIM} 维，实际 ${embedding.length}。请检查 CLIP_MODEL_ID 是否与库表 vector(${IMAGE_EMBED_DIM}) 一致。`,
+    );
+  }
+  return `[${embedding.join(',')}]`;
+}
+
+/** 按 CLIP 图像向量检索个体 */
+export async function searchAnimalsByImageEmbedding(
+  db: PrismaClient,
+  embedding: number[],
+  limit = 5,
+): Promise<AnimalVectorHit[]> {
+  const literal = toImageVectorLiteral(embedding);
+  return db.$queryRaw<AnimalVectorHit[]>`
+    SELECT "id", "code", "name", "species", "avatarUrl", "healthLevel", "pendingReview",
+           "summary", "features", 0::float8 AS score,
+           1 - ("imageEmbedding" <=> ${literal}::vector) AS "imageScore"
+    FROM "Animal"
+    WHERE "imageEmbedding" IS NOT NULL
+    ORDER BY "imageEmbedding" <=> ${literal}::vector
+    LIMIT ${limit}
+  `;
+}
+
+/** 按 CLIP 图像向量检索归档照片并 JOIN 个体信息 */
+export async function searchPhotosByImageEmbedding(
+  db: PrismaClient,
+  embedding: number[],
+  limit = 8,
+): Promise<Array<AnimalVectorHit & { photoId: string }>> {
+  const literal = toImageVectorLiteral(embedding);
+  return db.$queryRaw<Array<AnimalVectorHit & { photoId: string }>>`
+    SELECT p."id" AS "photoId", a."id" AS "id", a."code", a."name", a."species",
+           a."avatarUrl", a."healthLevel", a."pendingReview", a."summary", a."features",
+           0::float8 AS score,
+           1 - (p."imageEmbedding" <=> ${literal}::vector) AS "imageScore"
+    FROM "AnimalPhoto" p
+    JOIN "Animal" a ON a."id" = p."animalId"
+    WHERE p."imageEmbedding" IS NOT NULL AND p."animalId" IS NOT NULL
+    ORDER BY p."imageEmbedding" <=> ${literal}::vector
+    LIMIT ${limit}
+  `;
 }
 
 export async function searchAnimalsByEmbedding(

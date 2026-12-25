@@ -97,6 +97,17 @@ export function ResultSheet({
             </Dialog.Close>
           </header>
 
+          {(data?.degraded.image || data?.degraded.vision) && (
+            <div className="mb-3 flex items-start gap-2 rounded-btn bg-star-red/12 px-3 py-2 text-xs leading-relaxed text-star-red ring-1 ring-star-red/40">
+              <AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden />
+              <span>
+                {data?.degraded.image
+                  ? '本次照片的图像特征编码不可用，已退回文字特征比对，请人工确认结果。'
+                  : '本次照片未能交给视觉模型，已按图像特征与补充描述判断。'}
+              </span>
+            </div>
+          )}
+
           {phase === 'matched' && (createdAnimal || matched?.animal) && (
             <MatchedPanel
               animal={createdAnimal ?? matched!.animal}

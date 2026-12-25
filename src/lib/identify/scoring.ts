@@ -2,9 +2,11 @@ import type { Species } from '@/types/domain';
 import {
   CONFIDENCE_FLOOR,
   IDENTIFY_CANDIDATE,
+  IDENTIFY_IMAGE_WEIGHT,
   IDENTIFY_KW_WEIGHT,
   IDENTIFY_MATCH,
   IDENTIFY_VEC_WEIGHT,
+  IMAGE_STRONG_FLOOR,
   QUERY_TOKEN_MIN,
   SCORE_MARGIN_MIN,
   SPECIES_MISMATCH_MUL,
@@ -41,7 +43,9 @@ export interface ScoredCandidate {
   vectorScore: number;
   /** 关键词路分数（查询实词在候选文本里的覆盖率） */
   keywordScore: number;
-  /** 最终分 =（向量 × 0.8 + 关键词 × 0.2）× 物种冲突折扣；无视觉时退化为纯关键词 */
+  /** CLIP 图像余弦相似度（仅图像路命中时有值） */
+  imageScore?: number | null;
+  /** 最终分 =（图像/文本向量 + 关键词加权）× 物种冲突折扣；无向量时退化为纯关键词 */
   score: number;
 }
 
@@ -92,6 +96,7 @@ export function decide(input: DecisionInput): IdentifyDecision {
   const reasons: string[] = [];
   const queryTokenCount = contentTokens(input.queryText).size;
 
+  const hasImageScore = input.hasImage && input.hits.some((h) => h.imageScore != null);
   const scored: ScoredCandidate[] = input.hits.map((hit) => {
     const vector = clamp01(hit.score);
     const keyword = clamp01(keywordScore(input.queryText, candidateDocText(hit)));
@@ -100,11 +105,14 @@ export function decide(input: DecisionInput): IdentifyDecision {
       input.trustVision && input.visionSpecies !== 'UNKNOWN' && input.visionSpecies !== hit.species
         ? SPECIES_MISMATCH_MUL
         : 1;
-    // 没有可信视觉时没有可用的向量（pipeline 会退化为全量候选），此时分数只能是纯关键词
+    // 图像相似度是身份主证据（同图 CLIP 余弦 = 1.000），不依赖视觉模型这次写出什么词；
+    // 视觉模型挂掉时这条路径依然能认出已归档的个体。无图像向量时退回文本向量 + 关键词。
     const fused =
-      input.trustVision && vector > 0
-        ? IDENTIFY_VEC_WEIGHT * vector + IDENTIFY_KW_WEIGHT * keyword
-        : keyword;
+      hasImageScore && hit.imageScore != null
+        ? IDENTIFY_IMAGE_WEIGHT * clamp01(hit.imageScore) + (1 - IDENTIFY_IMAGE_WEIGHT) * keyword
+        : input.trustVision && vector > 0
+          ? IDENTIFY_VEC_WEIGHT * vector + IDENTIFY_KW_WEIGHT * keyword
+          : keyword;
     return {
       animalId: hit.id,
       code: hit.code,
@@ -127,6 +135,9 @@ export function decide(input: DecisionInput): IdentifyDecision {
   if (uncertainFromVision) reasons.push('vision_low_confidence');
   if (input.visionSpecies === 'UNKNOWN') reasons.push('species_unknown');
 
+  // 图像相似度 >= 0.90 是「同一张/高度同源」的硬证据：视觉模型这时哪怕没写出
+  // 4 个实词或给了低置信，都不该推翻图像本身。但 top1/top2 差距闸门一律保留。
+  const strongImage = hasImageScore && (scored[0]?.imageScore ?? 0) >= IMAGE_STRONG_FLOOR;
   let tier: IdentifyTier = 'new';
 
   if (!top1) {
@@ -138,11 +149,14 @@ export function decide(input: DecisionInput): IdentifyDecision {
     const margin = top1.score - (second?.score ?? 0);
     const tooShort = queryTokenCount < QUERY_TOKEN_MIN;
     const tooClose = margin < SCORE_MARGIN_MIN;
-
-    if (tooShort) reasons.push('query_too_short');
+    if (tooShort && !strongImage) reasons.push('query_too_short');
     if (tooClose) reasons.push('margin_too_small');
 
-    if (top1.score >= IDENTIFY_MATCH && !tooShort && !tooClose && !uncertainFromVision) {
+    if (
+      top1.score >= IDENTIFY_MATCH &&
+      !tooClose &&
+      (strongImage || (!tooShort && !uncertainFromVision))
+    ) {
       tier = 'matched';
     } else {
       tier = 'candidate';
@@ -162,7 +176,7 @@ export function decide(input: DecisionInput): IdentifyDecision {
     candidates:
       tier === 'candidate' ? scored.filter((c) => c.score >= IDENTIFY_CANDIDATE).slice(0, 3) : [],
     reasons,
-    uncertain: tier !== 'matched' || uncertainFromVision,
+    uncertain: tier !== 'matched' || (!strongImage && uncertainFromVision),
     queryTokenCount,
   };
 }

@@ -40,6 +40,12 @@ export const IDENTIFY_CANDIDATE = 0.45;
  */
 export const IDENTIFY_VEC_WEIGHT = 0.8;
 export const IDENTIFY_KW_WEIGHT = 0.2;
+/** CLIP 图像向量维度（Xenova/clip-vit-base-patch32），与文本向量 1536 分开存 */
+export const IMAGE_EMBED_DIM = 512;
+/** 有 CLIP 图像相似度时，图像路在综合分里的权重 */
+export const IDENTIFY_IMAGE_WEIGHT = 0.8;
+/** 图像相似度达到此值，视为「同一张/高度同源」的强证据，可越过文字长度与视觉置信闸门 */
+export const IMAGE_STRONG_FLOOR = 0.9;
 /** top1 与 top2 的差距不足此值 → 撞脸，降级为 candidate，不替用户拍板 */
 export const SCORE_MARGIN_MIN = 0.08;
 /** 查询侧实词（去虚词后的 token）不足此数 → 描述太短，不允许 matched */

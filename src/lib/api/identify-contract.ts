@@ -44,8 +44,19 @@ const IdentifyBase = {
   features: z.array(z.string()),
   /** 是否必须展示「不确定」提示 */
   uncertain: z.boolean(),
-  degraded: z.object({ vision: z.boolean(), embedding: z.boolean() }),
-  timingMs: z.object({ total: z.number(), vision: z.number(), embed: z.number(), search: z.number() }),
+  degraded: z.object({
+    vision: z.boolean(),
+    embedding: z.boolean(),
+    /** CLIP 图像编码是否不可用（true 时退回文字特征比对） */
+    image: z.boolean().optional(),
+  }),
+  timingMs: z.object({
+    total: z.number(),
+    vision: z.number(),
+    embed: z.number(),
+    search: z.number(),
+    clip: z.number().optional(),
+  }),
   /** 命中了哪几道闸门，便于自检断言与线上排查 */
   reasons: z.array(z.string()),
   note: z.string().optional(),

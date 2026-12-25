@@ -39,6 +39,8 @@ model Animal {
   species     Species
   avatarUrl   String?
   embedding   Unsupported("vector(1536)")?
+  // CLIP 视觉塔编码的图像向量（512 维），识别主检索源；与文本向量分开存
+  imageEmbedding Unsupported("vector(512)")?
   healthLevel HealthLevel @default(GREEN)
   mapLat      Float?
   mapLng      Float?
@@ -82,6 +84,7 @@ model AnimalPhoto {
   animal     Animal? @relation(fields: [animalId], references: [id], onDelete: SetNull)
   url        String
   embedding  Unsupported("vector(1536)")?
+  imageEmbedding Unsupported("vector(512)")?
   confidence Float?
   uploadedBy String?
   uploader   User?   @relation(fields: [uploadedBy], references: [id], onDelete: SetNull)

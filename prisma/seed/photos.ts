@@ -1,7 +1,8 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import type { PrismaClient } from '@prisma/client';
-import { toVectorLiteral } from '../../src/lib/db/vector';
+import { toImageVectorLiteral, toVectorLiteral } from '../../src/lib/db/vector';
+import { encodeImageFile, averageImageEmbeddings } from '../../src/lib/ai/image-embed';
 import { embedForRetrieval, fingerprintText } from '../../src/lib/identify/fingerprint';
 import { ANIMALS, type AnimalSeed } from './animals';
 
@@ -20,6 +21,7 @@ export async function seedPhotos(prisma: PrismaClient, animalIds: Map<string, st
   let created = 0;
   let reused = 0;
   let upgraded = 0;
+  const imageVectors = new Map<string, number[][]>();
 
   for (const a of ANIMALS) {
     const animalId = animalIds.get(a.code);
@@ -55,11 +57,30 @@ export async function seedPhotos(prisma: PrismaClient, animalIds: Map<string, st
 
     // 与运行时同一向量出口：embedForRetrieval → provider.embed（失败自动降级本地哈希）
     const embedding = await embedForRetrieval(photoFingerprintText(a));
+    // CLIP 视觉塔编码真实照片，作为识别的主证据（同图余弦 1.000）
+    const imageVector = url.endsWith('.jpg')
+      ? await encodeImageFile(path.join(PUBLIC_ANIMALS, `${a.code}.jpg`))
+      : null;
+    if (imageVector) {
+      const list = imageVectors.get(animalId) ?? [];
+      list.push(imageVector);
+      imageVectors.set(animalId, list);
+    }
+
+    const writeVectors = async (photoId: string) => {
+      if (imageVector) {
+        await prisma.$executeRaw`UPDATE "AnimalPhoto" SET "embedding" = ${toVectorLiteral(
+          embedding,
+        )}::vector, "imageEmbedding" = ${toImageVectorLiteral(imageVector)}::vector WHERE "id" = ${photoId}`;
+      } else {
+        await prisma.$executeRaw`UPDATE "AnimalPhoto" SET "embedding" = ${toVectorLiteral(
+          embedding,
+        )}::vector WHERE "id" = ${photoId}`;
+      }
+    };
 
     if (existing) {
-      await prisma.$executeRaw`UPDATE "AnimalPhoto" SET "embedding" = ${toVectorLiteral(
-        embedding,
-      )}::vector WHERE "id" = ${existing.id}`;
+      await writeVectors(existing.id);
       reused += 1;
       continue;
     }
@@ -67,14 +88,18 @@ export async function seedPhotos(prisma: PrismaClient, animalIds: Map<string, st
     const photo = await prisma.animalPhoto.create({
       data: { animalId, url, confidence: 1, pendingReview: false },
     });
-    await prisma.$executeRaw`UPDATE "AnimalPhoto" SET "embedding" = ${toVectorLiteral(
-      embedding,
-    )}::vector WHERE "id" = ${photo.id}`;
+    await writeVectors(photo.id);
     created += 1;
   }
 
+  // 个体级 CLIP 向量 = 名下所有照片向量的均值再归一化，供无照片命中时兜底
+  for (const [animalId, vectors] of imageVectors) {
+    const mean = averageImageEmbeddings(vectors);
+    await prisma.$executeRaw`UPDATE "Animal" SET "imageEmbedding" = ${toImageVectorLiteral(mean)}::vector WHERE "id" = ${animalId}`;
+  }
+
   console.log(
-    `✓ 种子照片：新建 ${created} 张，复用 ${reused} 张，占位图升级 ${upgraded} 张（含 embedding）`,
+    `✓ 种子照片：新建 ${created} 张，复用 ${reused} 张，占位图升级 ${upgraded} 张（文本 + CLIP 双向量）`,
   );
 }
 

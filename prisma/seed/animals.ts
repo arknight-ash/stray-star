@@ -1,3 +1,5 @@
+import { fingerprintText } from '../../src/lib/identify/fingerprint';
+
 export interface AnimalSeed {
   code: string;
   name: string;
@@ -119,7 +121,14 @@ export const ANIMALS: AnimalSeed[] = [
   },
 ];
 
-/** 生成 embedding 用的文本：编号 + 名字 + 物种 + 状态 + 全部特征 */
+/**
+ * 生成文本向量用的文本：与 AnimalPhoto 和运行时视觉指纹保持同一口径（物种 + 外观特征）。
+ * 此前额外拼了编号、名字和 summary，导致个体向量与照片向量不在同一个文本分布里，
+ * 实测同物种不同个体的余弦被抬高到 0.80–0.85，把 0.08 的差距闸门挤爆。
+ */
 export function animalEmbeddingText(a: AnimalSeed): string {
-  return [a.code, a.name, a.species === 'CAT' ? '猫' : '狗', a.summary, ...a.features].join(' ');
+  return fingerprintText({
+    speciesLabel: a.species === 'CAT' ? '猫' : '狗',
+    features: a.features,
+  });
 }

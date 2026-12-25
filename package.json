@@ -35,10 +35,13 @@
     "ui:audit": "tsx scripts/ui-audit.ts",
     "insight:selftest": "tsx scripts/insight-selftest.ts",
     "ai:reembed": "tsx scripts/reembed.ts",
-    "ai:e2e": "tsx tests/ai-core-e2e.test.ts"
+    "ai:e2e": "tsx tests/ai-core-e2e.test.ts",
+    "ai:clip:backfill": "tsx scripts/backfill-clip.ts",
+    "ai:clip:selftest": "tsx scripts/clip-selftest.ts"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.7.4",
+    "@huggingface/transformers": "^4.3.2",
     "@prisma/client": "^5.22.0",
     "@radix-ui/react-dialog": "^1.1.2",
     "@radix-ui/react-scroll-area": "^1.2.0",
