@@ -1,0 +1,43 @@
+/**
+ * 玻璃拟态版（2026-12-26）
+ *
+ * 零配色改动：所有颜色仍来自 tokens.css 的 --space-*, --accent-*, --star-*；
+ * 只做三件事——降低卡面不透明度让星空透出、加高光边缘与斜向反光、加一层柔和外发光。
+ * 撤回：删除本文件并移除 layout.tsx 中对应 import，或执行 rollback-glass.sh。
+ */
+
+.glass-card {
+  /* 1. 更"透"：从 72% → 46%，让背景星点和夜景透进卡面 */
+  background-color: color-mix(in srgb, var(--space-800) 46%, transparent);
+
+  /* 2. 玻璃反光：左上角斜向高光 + 右上角一抹冷光 */
+  background-image:
+    linear-gradient(
+      140deg,
+      color-mix(in srgb, var(--accent-300) 13%, transparent) 0%,
+      transparent 36%
+    ),
+    radial-gradient(
+      100% 80% at 100% 0%,
+      color-mix(in srgb, var(--accent-500) 16%, transparent) 0%,
+      transparent 62%
+    );
+
+  /* 3. 磨砂：更强的模糊 + 提高饱和度，玻璃感来自"透而模糊" */
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+
+  /* 4. 描边：半透明亮边代替实色边 */
+  border-color: color-mix(in srgb, var(--accent-300) 24%, var(--space-700));
+
+  /* 5. 立体感：顶边受光高光 + 底边暗收 + 外发光 */
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--accent-300) 36%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--space-900) 30%, transparent),
+    0 22px 48px -28px color-mix(in srgb, var(--accent-600) 42%, transparent);
+}
+
+/* 悬停时玻璃"再亮一点"——只调透明度，不换色 */
+.glass-card:hover {
+  background-color: color-mix(in srgb, var(--space-800) 40%, transparent);
+}
