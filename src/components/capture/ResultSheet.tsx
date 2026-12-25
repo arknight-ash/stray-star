@@ -80,7 +80,7 @@ export function ResultSheet({
 
         <Dialog.Content
           className={cn(
-            'fixed inset-x-0 bottom-0 z-50 max-h-[92dvh] overflow-y-auto rounded-t-card border-t border-space-700 bg-space-800 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-glow-strong',
+            'polish-sheet fixed inset-x-0 bottom-0 z-50 max-h-[92dvh] overflow-y-auto rounded-t-card border-t border-space-700 bg-space-800 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-glow-strong',
             'md:inset-x-auto md:bottom-auto md:left-1/2 md:top-1/2 md:w-full md:max-w-lg md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-card md:border',
             className,
           )}
@@ -108,6 +108,7 @@ export function ResultSheet({
             </div>
           )}
 
+          <div key={phase} className="animate-dust-in">
           {phase === 'matched' && (createdAnimal || matched?.animal) && (
             <MatchedPanel
               animal={createdAnimal ?? matched!.animal}
@@ -166,6 +167,7 @@ export function ResultSheet({
               </div>
             </div>
           )}
+          </div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

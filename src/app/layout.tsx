@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
+import '../styles/interaction-polish.css';
 import { SITE } from '@/lib/constants';
 import { StarFieldBackground } from '@/components/shell/StarFieldBackground';
 

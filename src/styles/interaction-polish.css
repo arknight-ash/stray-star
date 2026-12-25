@@ -1,0 +1,90 @@
+/**
+ * 交互美化测试版（2026-12-26）
+ *
+ * 约束：不新增任何色值，不改背景、圆角与字号；只使用 transform / opacity，
+ * 复用 tokens.css 里已有的 --dur / --ease / --space-700 / --accent-400。
+ * 全局 prefers-reduced-motion 降级已在 globals.css 定义，本文件自动遵循。
+ *
+ * 撤回：删除本文件、移除 layout.tsx 中的 import，或执行
+ * backups/interaction-polish-20261226/rollback.sh
+ */
+
+/* 1. 触感：所有可点元素按下有轻微回弹，抬起即复位 */
+button:not(:disabled),
+[role="button"]:not(:disabled),
+a.star-card-interactive,
+a.star-card-glass {
+  transition-property: transform, box-shadow, border-color, background-color, opacity;
+  transition-duration: 120ms, var(--dur), var(--dur), var(--dur), var(--dur);
+  transition-timing-function: var(--ease);
+}
+
+button:active:not(:disabled),
+[role="button"]:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+a.star-card-interactive:active,
+a.star-card-glass:active {
+  transform: translateY(0) scale(0.985);
+}
+
+/* 6. 统一交互卡悬浮抬升：两种卡片同一套位移与按下反馈 */
+.star-card-interactive:hover,
+.star-card-glass:hover {
+  transform: translateY(-3px);
+}
+
+/* 3. 分阶段等待：扫光骨架 + 阶段文案淡入（只用现有色板透明度） */
+@keyframes ss-polish-shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(200%); }
+}
+
+.scan-skeleton {
+  position: relative;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--space-700) 45%, transparent);
+}
+
+.scan-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 50%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--accent-400) 22%, transparent),
+    transparent
+  );
+  animation: ss-polish-shimmer 1400ms var(--ease) infinite;
+}
+
+@keyframes ss-polish-phase-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+.scan-phase-in {
+  animation: ss-polish-phase-in var(--dur) var(--ease) both;
+}
+
+/* 2. 结果抽屉进出场：只动 opacity / transform，移动端从底部升起 */
+@keyframes ss-polish-sheet-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes ss-polish-sheet-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(10px) scale(0.99); }
+}
+
+.polish-sheet[data-state='open'] {
+  animation: ss-polish-sheet-in var(--dur) var(--ease) both;
+}
+
+.polish-sheet[data-state='closed'] {
+  animation: ss-polish-sheet-out 160ms var(--ease) both;
+}

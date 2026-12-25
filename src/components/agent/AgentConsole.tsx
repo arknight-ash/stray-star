@@ -172,7 +172,7 @@ export function AgentConsole() {
         </ViewButton>
       </aside>
 
-      <div className="min-w-0 flex-1">
+      <div key={view} className="animate-dust-in min-w-0 flex-1">
         {view === 'chat' ? (
           <div className="flex flex-col gap-4">
             <div

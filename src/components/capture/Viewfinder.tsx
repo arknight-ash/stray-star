@@ -1,11 +1,13 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Camera, ImagePlus, Loader2 } from 'lucide-react';
 import { CornerStars } from './CornerStars';
 import { StarDustLine } from './StarDustLine';
 import { NoteField } from './NoteField';
 import { cn } from '@/lib/utils';
+
+const SCAN_PHASES = ['看清照片里的特征…', '比对星图上的档案…', '整理识别结论…'];
 
 /**
  * 取景框：拖放 / 点击选择 / 手机直拍（capture=environment）。
@@ -30,6 +32,20 @@ export function Viewfinder({
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
+  // 识别真模型常在 15–23s，分三段推进文案，避免只转一个圈让人以为卡住
+  const [scanPhase, setScanPhase] = useState(0);
+
+  useEffect(() => {
+    if (!scanning) {
+      setScanPhase(0);
+      return;
+    }
+    const timer = window.setInterval(
+      () => setScanPhase((p) => Math.min(SCAN_PHASES.length - 1, p + 1)),
+      4500,
+    );
+    return () => window.clearInterval(timer);
+  }, [scanning]);
 
   return (
     <div className={cn('space-y-4', className)}>
@@ -76,11 +92,28 @@ export function Viewfinder({
         <CornerStars active={scanning} />
 
         {scanning && (
-          <div className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-2 bg-space-900/70 py-3 backdrop-blur">
-            <Loader2 size={15} className="animate-spin text-accent-300" aria-hidden />
-            <span className="text-sm text-accent-300" role="status">
-              正在比对星图…
-            </span>
+          <div
+            className="absolute inset-x-0 bottom-0 space-y-2 bg-space-900/75 px-4 py-3 backdrop-blur"
+            aria-live="polite"
+          >
+            <div className="flex items-center justify-center gap-2">
+              <Loader2 size={15} className="animate-spin text-accent-300" aria-hidden />
+              <span key={scanPhase} className="scan-phase-in text-sm text-accent-300" role="status">
+                {SCAN_PHASES[scanPhase]}
+              </span>
+            </div>
+            <div className="scan-skeleton mx-auto h-1.5 w-2/3 rounded-full" aria-hidden />
+            <div className="flex justify-center gap-1.5" aria-hidden>
+              {SCAN_PHASES.map((_, i) => (
+                <span
+                  key={i}
+                  className={cn(
+                    'h-1 rounded-full transition-all duration-star ease-star',
+                    i <= scanPhase ? 'w-6 bg-accent-400/70' : 'w-2 bg-space-700',
+                  )}
+                />
+              ))}
+            </div>
           </div>
         )}
       </div>
