@@ -3,6 +3,7 @@ import './globals.css';
 import '../styles/interaction-polish.css';
 import '../styles/bento-polish.css';
 import '../styles/glass-polish.css';
+import '../styles/vangogh-theme.css';
 import { SITE } from '@/lib/constants';
 import { StarFieldBackground } from '@/components/shell/StarFieldBackground';
 

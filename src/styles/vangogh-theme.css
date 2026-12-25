@@ -1,0 +1,108 @@
+/**
+ * 梵高《星夜》皮肤（2026-12-26）
+ *
+ * 三色来源：绵纸白 #FAF7F0 / 群青蓝 #1A429A / 铬金黄 #F6C324。
+ * 做法：覆盖 tokens.css 的 CSS 变量 + 给原星空层加星晕与笔触纹理，
+ * 组件类名一律不动，因此删除本文件即可完整回退（或执行 rollback-vangogh.sh）。
+ */
+
+:root {
+  /* ── 夜：群青蓝的三级明度（浅→深为 700→900），不是新色系，是同色压暗 ── */
+  --space-900: #081633;
+  --space-800: #0e2450;
+  --space-700: #1a429a; /* 群青蓝 */
+
+  /* ── 光：铬金黄 ── */
+  --accent-300: #f6c324;
+  --accent-400: #f6c324;
+  --accent-500: #e0ac1a;
+  --accent-600: #c19010;
+  /* 主 CTA 用群青渐变（纸上留白字对比度足够），金色留给星与高光 */
+  --grad-cta: linear-gradient(135deg, #1a429a, #2c5bc4);
+
+  /* ── 纸：绵纸白 ── */
+  --text-hi: #faf7f0;
+  --text-lo: #c8c1ae; /* 绵纸白降饱和，保证正文 4.5:1 以上 */
+
+  /* 金色辉光 */
+  --shadow-glow: 0 0 24px rgba(246, 195, 36, 0.14);
+  --shadow-glow-strong: 0 0 34px rgba(246, 195, 36, 0.32);
+
+  /* 语义黄与金靠拢（绿/红保持原值，语义不能混） */
+  --star-yellow: #f6c324;
+}
+
+/* ── 星晕：几处同心光环，对应《星夜》里星星的画法 ── */
+.starfield::before,
+.starfield::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.starfield::before {
+  background-image:
+    /* 一轮月亮：金盘 + 三层宽光环（低频宽环，避免 1x 屏摩尔纹） */
+    radial-gradient(
+      circle at 78% 13%,
+      color-mix(in srgb, var(--accent-300) 85%, transparent) 0 1.1%,
+      color-mix(in srgb, var(--accent-400) 36%, transparent) 1.1% 2.4%,
+      transparent 2.4%
+    ),
+    repeating-radial-gradient(
+      circle at 78% 13%,
+      color-mix(in srgb, var(--accent-400) 18%, transparent) 0 9px,
+      transparent 9px 46px
+    ),
+    /* 两颗小星的光晕 */
+    radial-gradient(
+      circle at 16% 28%,
+      color-mix(in srgb, var(--accent-300) 16%, transparent) 0 2%,
+      transparent 9%
+    ),
+    radial-gradient(
+      circle at 60% 66%,
+      color-mix(in srgb, var(--accent-400) 12%, transparent) 0 1.6%,
+      transparent 8%
+    );
+  filter: blur(3px);
+  -webkit-mask-image: radial-gradient(120% 96% at 50% 0%, #000 26%, transparent 78%);
+  mask-image: radial-gradient(120% 96% at 50% 0%, #000 26%, transparent 78%);
+}
+
+/* ── 色带：大块模糊的群青/纸白色带，模拟《星夜》的旋转天流 ── */
+.starfield::after {
+  background-image:
+    conic-gradient(
+      from 200deg at 52% 28%,
+      transparent 0deg,
+      color-mix(in srgb, var(--text-hi) 6%, transparent) 36deg,
+      transparent 84deg,
+      color-mix(in srgb, var(--accent-400) 7%, transparent) 128deg,
+      transparent 176deg,
+      color-mix(in srgb, var(--space-700) 60%, transparent) 238deg,
+      transparent 300deg
+    ),
+    radial-gradient(
+      70% 46% at 38% 58%,
+      color-mix(in srgb, var(--space-700) 55%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      56% 40% at 86% 68%,
+      color-mix(in srgb, var(--space-700) 45%, transparent),
+      transparent 72%
+    );
+  filter: blur(26px);
+  opacity: 0.85;
+}
+
+/* 原星点里的紫罗兰换成铬金，保持三色纪律 */
+.starfield {
+  background-image:
+    radial-gradient(1.2px 1.2px at 20% 30%, color-mix(in srgb, var(--text-hi) 70%, transparent) 50%, transparent 50%),
+    radial-gradient(1px 1px at 70% 60%, color-mix(in srgb, var(--accent-400) 65%, transparent) 50%, transparent 50%),
+    radial-gradient(1.5px 1.5px at 45% 80%, color-mix(in srgb, var(--text-hi) 45%, transparent) 50%, transparent 50%);
+  background-size: 180px 180px, 240px 240px, 300px 300px;
+}
