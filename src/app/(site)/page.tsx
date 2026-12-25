@@ -136,14 +136,11 @@ export default async function HomePage() {
     <main className="w-full px-3 pb-32 pt-3 md:pb-16 lg:px-4 lg:pt-4">
       <StarDustIntro />
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
-        {/* ── 左主列 ─────────────────────────────────────────────── */}
-        <div className="flex min-w-0 flex-col gap-4">
-          {/* ① hero 问候横幅：夜景插画 + 问候语 + 已点亮胶囊 */}
-          <section
-            aria-label="智护流浪星"
-            className="relative min-h-[300px] overflow-hidden rounded-card border border-space-700/60 md:min-h-[360px]"
-          >
+      {/* ① hero 通栏主视觉：跨满整宽，是首屏唯一的大画面锚点 */}
+      <section
+        aria-label="智护流浪星"
+        className="relative min-h-[300px] overflow-hidden rounded-card border border-space-700/60 md:min-h-[380px]"
+      >
             <div
               className="absolute inset-0 bg-cover bg-center"
               style={{ backgroundImage: 'url(/images/hero-city.jpg)' }}
@@ -159,33 +156,36 @@ export default async function HomePage() {
               aria-hidden
             />
 
-            <div className="relative z-10 flex min-h-[300px] flex-col justify-center px-6 py-10 md:min-h-[360px] md:px-10">
-              <div className="max-w-xl">
-                <h1 className="font-display text-3xl leading-snug text-hi md:text-4xl">
+            <div className="relative z-10 flex min-h-[300px] flex-col justify-center px-6 py-12 md:min-h-[380px] md:px-12">
+              <div className="max-w-2xl">
+                <h1 className="font-display text-4xl leading-tight text-hi md:text-5xl">
                   你好，
                   <br />
                   {greeting}
-                  <Star size={18} className="ml-2 inline text-accent-300" aria-hidden />
+                  <Star size={20} className="ml-2 inline text-accent-300" aria-hidden />
                 </h1>
-                <p className="mt-3 text-sm text-lo md:text-base">
+                <p className="mt-4 text-sm text-lo md:text-base">
                   每一颗被发现的星星，都是生命的温度。
                 </p>
                 <Link
                   href="/map"
-                  className="mt-7 inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 text-sm font-medium text-hi shadow-glow transition-transform duration-star ease-star hover:scale-[1.03]"
+                  className="mt-8 inline-flex min-h-[48px] items-center gap-2 rounded-full px-6 text-base font-medium text-hi shadow-glow transition-transform duration-star ease-star hover:scale-[1.03]"
                   style={{ backgroundImage: 'var(--grad-cta)' }}
                 >
-                  <Star size={15} aria-hidden />
+                  <Star size={16} aria-hidden />
                   已点亮 <span className="data-mono">{animals.length}</span> 颗星
-                  <ArrowUpRight size={15} aria-hidden />
+                  <ArrowUpRight size={16} aria-hidden />
                 </Link>
 
                 {/* AI 主动观测：首屏就要能看出"它不只在被动回答" */}
-                <ObservatoryNoteInline note={note} className="mt-5" />
+                <ObservatoryNoteInline note={note} className="mt-6" />
               </div>
             </div>
-          </section>
+      </section>
 
+      <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+        {/* ── 左主列 ─────────────────────────────────────────────── */}
+        <div className="flex min-w-0 flex-col gap-4">
           {/* ② 星枢AI 主卡：独占一行，是首页除 hero 之外唯一带光斑的块 */}
           <AgentSpotlight />
 
@@ -422,9 +422,9 @@ export default async function HomePage() {
             </div>
 
             <dl className="grid grid-cols-2 gap-2">
-              <div className="rounded-btn bg-space-800/70 p-3 ring-1 ring-space-700/70">
+              <div className="rounded-btn bg-space-800/70 p-3 ring-1 ring-accent-400/50">
                 <dt className="sr-only">已点亮星星</dt>
-                <dd className="data-mono text-2xl font-medium leading-none text-hi">
+                <dd className="data-mono text-3xl font-medium leading-none text-hi">
                   {animals.length}
                 </dd>
                 <dd className="mt-1.5 text-[11px] text-lo">已点亮星星</dd>
@@ -432,7 +432,7 @@ export default async function HomePage() {
               <div className="rounded-btn bg-space-800/70 p-3 ring-1 ring-space-700/70">
                 <dt className="sr-only">今日投喂</dt>
                 <dd
-                  className="data-mono text-2xl font-medium leading-none"
+                  className="data-mono text-3xl font-medium leading-none"
                   style={{ color: 'var(--star-green)' }}
                 >
                   {todayFeeding}
@@ -441,7 +441,7 @@ export default async function HomePage() {
               </div>
               <div className="rounded-btn bg-space-800/70 p-3 ring-1 ring-space-700/70">
                 <dt className="sr-only">照片记录</dt>
-                <dd className="data-mono text-2xl font-medium leading-none text-accent-300">
+                <dd className="data-mono text-3xl font-medium leading-none text-accent-300">
                   {photoCount}
                 </dd>
                 <dd className="mt-1.5 text-[11px] text-lo">照片记录</dd>
@@ -449,7 +449,7 @@ export default async function HomePage() {
               <div className="rounded-btn bg-space-800/70 p-3 ring-1 ring-space-700/70">
                 <dt className="sr-only">今日记录</dt>
                 <dd
-                  className="data-mono text-2xl font-medium leading-none"
+                  className="data-mono text-3xl font-medium leading-none"
                   style={{ color: 'var(--star-yellow)' }}
                 >
                   {todayCount}
