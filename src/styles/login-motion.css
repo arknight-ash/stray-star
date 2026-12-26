@@ -16,15 +16,15 @@
 .login-page .login-bg {
   transform-origin: 60% 42%;
   will-change: transform;
-  animation: login-kenburns 42s ease-in-out infinite alternate;
+  animation: login-kenburns 18s ease-in-out infinite alternate;
 }
 
 @keyframes login-kenburns {
   from {
-    transform: scale(1.03) translate3d(0, 0, 0);
+    transform: scale(1.02) translate3d(0.9%, 0.5%, 0);
   }
   to {
-    transform: scale(1.09) translate3d(-1.1%, -0.7%, 0);
+    transform: scale(1.11) translate3d(-1.6%, -1.1%, 0);
   }
 }
 
@@ -38,9 +38,11 @@
     radial-gradient(1.4px 1.4px at 52% 18%, color-mix(in srgb, var(--text-hi) 40%, transparent) 50%, transparent 51%);
   background-size: 260px 260px, 340px 340px, 420px 420px, 300px 300px, 480px 480px;
   background-repeat: repeat;
-  opacity: 0.55;
+  opacity: 0.6;
   mix-blend-mode: screen;
-  animation: login-star-drift 70s linear infinite;
+  animation:
+    login-star-drift 26s linear infinite,
+    login-twinkle 3.6s ease-in-out infinite alternate;
 }
 
 @keyframes login-star-drift {
@@ -48,16 +50,59 @@
     background-position: 0 0, 0 0, 0 0, 0 0, 0 0;
   }
   to {
-    background-position: 60px -90px, -40px -60px, 80px -50px, -50px -80px, 40px -100px;
+    background-position: 140px -180px, -90px -130px, 170px -110px, -110px -170px, 90px -200px;
   }
+}
+
+/* 三颗大星星呼吸 + 星尘层共用：明显但不刺眼的明暗起伏 */
+@keyframes login-twinkle {
+  from {
+    opacity: 0.28;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 0.95;
+    transform: scale(1.07);
+  }
+}
+
+.login-ambient::before,
+.login-ambient::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--accent-300) 88%, transparent) 0 5%,
+    color-mix(in srgb, var(--accent-300) 34%, transparent) 20%,
+    transparent 62%
+  );
+  animation: login-twinkle 2.8s ease-in-out infinite alternate;
+}
+
+.login-ambient::before {
+  left: 26%;
+  top: 9%;
+  width: 132px;
+  height: 132px;
+}
+
+.login-ambient::after {
+  right: 21%;
+  top: 20%;
+  width: 100px;
+  height: 100px;
+  animation-duration: 3.9s;
+  animation-delay: 0.7s;
 }
 
 /* 偶发流星：17s 一轮，只在最后 ~14% 划过 1.2s */
 .login-shooting {
-  top: 14%;
-  right: 26%;
-  width: 132px;
-  height: 1.6px;
+  top: 13%;
+  right: 30%;
+  width: 176px;
+  height: 2px;
   border-radius: 999px;
   background: linear-gradient(
     90deg,
@@ -67,24 +112,24 @@
   );
   filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent-300) 65%, transparent));
   opacity: 0;
-  animation: login-shoot 17s var(--ease) infinite;
+  animation: login-shoot 6.5s var(--ease) infinite;
 }
 
 @keyframes login-shoot {
   0%,
-  84% {
+  76% {
     opacity: 0;
     transform: translate3d(0, 0, 0) rotate(-22deg);
   }
-  86% {
-    opacity: 0.9;
+  79% {
+    opacity: 1;
   }
-  95% {
-    opacity: 0.65;
+  90% {
+    opacity: 0.75;
   }
   100% {
     opacity: 0;
-    transform: translate3d(-340px, 140px, 0) rotate(-22deg);
+    transform: translate3d(-380px, 165px, 0) rotate(-22deg);
   }
 }
 
@@ -118,15 +163,23 @@
   );
   background-size: 240% 100%;
   background-position: 140% 0;
-  animation: login-sheen 1.15s var(--ease) 0.4s both;
+  animation: login-sheen 8s var(--ease) 0.6s infinite;
 }
 
 @keyframes login-sheen {
-  from {
+  0% {
     background-position: 140% 0;
-    opacity: 0.95;
+    opacity: 0;
   }
-  to {
+  3% {
+    opacity: 0.9;
+  }
+  16% {
+    background-position: -70% 0;
+    opacity: 0.35;
+  }
+  19%,
+  100% {
     background-position: -70% 0;
     opacity: 0;
   }
@@ -137,12 +190,31 @@
   animation: login-fade-down 520ms var(--ease) both;
 }
 
+.login-brand svg {
+  animation: login-brand-pulse 3.4s ease-in-out infinite alternate;
+}
+
+@keyframes login-brand-pulse {
+  from {
+    transform: scale(1) rotate(0deg);
+  }
+  to {
+    transform: scale(1.1) rotate(10deg);
+  }
+}
+
 .login-slogan {
   animation: login-fade-right 620ms var(--ease) 0.1s both;
 }
 
 .login-trail {
   animation: login-fade-right 620ms var(--ease) 0.28s both;
+}
+
+.login-trail path:last-child {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: login-twinkle 2.2s ease-in-out infinite alternate;
 }
 
 @keyframes login-fade-down {
@@ -220,6 +292,22 @@
     0 0 0 1px var(--accent-400),
     0 0 0 4px color-mix(in srgb, var(--accent-400) 18%, transparent),
     0 0 22px -6px color-mix(in srgb, var(--accent-400) 55%, transparent);
+  animation: login-focus-ring 520ms var(--ease);
+}
+
+@keyframes login-focus-ring {
+  from {
+    box-shadow:
+      0 0 0 1px var(--accent-400),
+      0 0 0 12px color-mix(in srgb, var(--accent-400) 22%, transparent),
+      0 0 30px -4px color-mix(in srgb, var(--accent-400) 70%, transparent);
+  }
+  to {
+    box-shadow:
+      0 0 0 1px var(--accent-400),
+      0 0 0 4px color-mix(in srgb, var(--accent-400) 18%, transparent),
+      0 0 22px -6px color-mix(in srgb, var(--accent-400) 55%, transparent);
+  }
 }
 
 /* 密码显隐：眼睛图标翻转切换，不瞬间跳变 */
