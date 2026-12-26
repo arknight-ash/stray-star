@@ -37,6 +37,30 @@ function StarMark({ className }: { className?: string }) {
   );
 }
 
+/**
+ * 登录成功后的回跳目标：读取 /login?next=...，只接受站内相对路径，
+ * 防开放重定向，也避免在登录页自己身上打转。
+ */
+function afterLoginPath(): string {
+  try {
+    const raw = new URLSearchParams(window.location.search).get('next');
+    if (
+      raw &&
+      raw.startsWith('/') &&
+      !raw.startsWith('//') &&
+      !raw.startsWith('/\\') &&
+      raw !== '/login' &&
+      !raw.startsWith('/login?') &&
+      !raw.startsWith('/login/')
+    ) {
+      return raw;
+    }
+  } catch {
+    // 极端环境下 window 不可读时回落首页
+  }
+  return '/';
+}
+
 export function LoginClient() {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>('student');
@@ -56,7 +80,7 @@ export function LoginClient() {
     void fetch('/api/auth/session')
       .then((r) => r.json())
       .then((b) => {
-        if (b?.data?.signedIn) router.replace('/');
+        if (b?.data?.signedIn) router.replace(afterLoginPath());
       })
       .catch(() => undefined);
     const saved = window.localStorage.getItem(REMEMBER_KEY);
@@ -102,7 +126,7 @@ export function LoginClient() {
         } else {
           window.localStorage.removeItem(REMEMBER_KEY);
         }
-        router.replace('/');
+        router.replace(afterLoginPath());
       } else {
         router.replace('/admin');
       }
