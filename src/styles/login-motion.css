@@ -1,0 +1,315 @@
+/**
+ * 登录页动效（2026-12-26）
+ *
+ * 两层：
+ *  ① 氛围层——极慢 Ken Burns、漂浮星尘、偶发流星、卡片入场扫光（不抢注意力，只觉得"活"）；
+ *  ② 控件层——分段页签切换回弹、输入聚焦光环、密码眼睛翻转、按钮流光、错误提示轻晃。
+ *
+ * 原则：只动 transform / opacity / background-position / box-shadow；不改配色；
+ * prefers-reduced-motion 由 globals.css 全局降级；全部作用域在 .login-page，不影响其它页面。
+ * 撤回：删除本文件 + layout.tsx 中 import，或执行 rollback-login-motion.sh。
+ */
+
+/* ── ① 氛围层 ────────────────────────────────────────────── */
+
+/* 底图极慢呼吸：42s 一来一往，幅度仅 6% */
+.login-page .login-bg {
+  transform-origin: 60% 42%;
+  will-change: transform;
+  animation: login-kenburns 42s ease-in-out infinite alternate;
+}
+
+@keyframes login-kenburns {
+  from {
+    transform: scale(1.03) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.09) translate3d(-1.1%, -0.7%, 0);
+  }
+}
+
+/* 漂浮星尘：透明纸白/金点阵缓慢上漂，screen 混合不压画面 */
+.login-ambient {
+  background-image:
+    radial-gradient(1.6px 1.6px at 12% 22%, color-mix(in srgb, var(--text-hi) 55%, transparent) 50%, transparent 51%),
+    radial-gradient(1.1px 1.1px at 68% 12%, color-mix(in srgb, var(--accent-300) 62%, transparent) 50%, transparent 51%),
+    radial-gradient(1.3px 1.3px at 84% 34%, color-mix(in srgb, var(--text-hi) 44%, transparent) 50%, transparent 51%),
+    radial-gradient(1px 1px at 33% 70%, color-mix(in srgb, var(--accent-400) 52%, transparent) 50%, transparent 51%),
+    radial-gradient(1.4px 1.4px at 52% 18%, color-mix(in srgb, var(--text-hi) 40%, transparent) 50%, transparent 51%);
+  background-size: 260px 260px, 340px 340px, 420px 420px, 300px 300px, 480px 480px;
+  background-repeat: repeat;
+  opacity: 0.55;
+  mix-blend-mode: screen;
+  animation: login-star-drift 70s linear infinite;
+}
+
+@keyframes login-star-drift {
+  from {
+    background-position: 0 0, 0 0, 0 0, 0 0, 0 0;
+  }
+  to {
+    background-position: 60px -90px, -40px -60px, 80px -50px, -50px -80px, 40px -100px;
+  }
+}
+
+/* 偶发流星：17s 一轮，只在最后 ~14% 划过 1.2s */
+.login-shooting {
+  top: 14%;
+  right: 26%;
+  width: 132px;
+  height: 1.6px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--accent-300) 85%, transparent) 70%,
+    var(--accent-300) 100%
+  );
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent-300) 65%, transparent));
+  opacity: 0;
+  animation: login-shoot 17s var(--ease) infinite;
+}
+
+@keyframes login-shoot {
+  0%,
+  84% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(-22deg);
+  }
+  86% {
+    opacity: 0.9;
+  }
+  95% {
+    opacity: 0.65;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-340px, 140px, 0) rotate(-22deg);
+  }
+}
+
+/* 玻璃卡入场 + 一次性高光扫过 */
+.login-card {
+  animation: login-card-in 520ms var(--ease) both;
+}
+
+@keyframes login-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.login-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 36%,
+    color-mix(in srgb, var(--text-hi) 11%, transparent) 50%,
+    transparent 64%
+  );
+  background-size: 240% 100%;
+  background-position: 140% 0;
+  animation: login-sheen 1.15s var(--ease) 0.4s both;
+}
+
+@keyframes login-sheen {
+  from {
+    background-position: 140% 0;
+    opacity: 0.95;
+  }
+  to {
+    background-position: -70% 0;
+    opacity: 0;
+  }
+}
+
+/* 品牌与左侧标语先后淡入 */
+.login-brand {
+  animation: login-fade-down 520ms var(--ease) both;
+}
+
+.login-slogan {
+  animation: login-fade-right 620ms var(--ease) 0.1s both;
+}
+
+.login-trail {
+  animation: login-fade-right 620ms var(--ease) 0.28s both;
+}
+
+@keyframes login-fade-down {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes login-fade-right {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes login-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 卡片内标题两行错峰入场 */
+.login-card h1 {
+  animation: login-fade-up 480ms var(--ease) 0.14s both;
+}
+
+.login-card h1 + p {
+  animation: login-fade-up 480ms var(--ease) 0.2s both;
+}
+
+/* ── ② 控件层 ────────────────────────────────────────────── */
+
+/* 分段页签：切换瞬间轻微回弹（只作用于激活项） */
+.login-tab-active {
+  animation: login-tab-in 280ms var(--ease);
+}
+
+@keyframes login-tab-in {
+  0% {
+    transform: scale(0.96);
+  }
+  62% {
+    transform: scale(1.015);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* 输入框聚焦：光环扩散 + 柔光，替代只有 1px 描边 */
+.login-page .login-input {
+  transition:
+    box-shadow var(--dur) var(--ease),
+    background-color var(--dur) var(--ease),
+    color var(--dur) var(--ease);
+}
+
+.login-page .login-input:focus {
+  background-color: color-mix(in srgb, var(--space-800) 96%, transparent);
+  box-shadow:
+    0 0 0 1px var(--accent-400),
+    0 0 0 4px color-mix(in srgb, var(--accent-400) 18%, transparent),
+    0 0 22px -6px color-mix(in srgb, var(--accent-400) 55%, transparent);
+}
+
+/* 密码显隐：眼睛图标翻转切换，不瞬间跳变 */
+.login-eye svg {
+  transition:
+    transform 200ms var(--ease),
+    opacity 200ms var(--ease);
+}
+
+.login-eye[data-on='true'] svg {
+  animation: login-eye-on 220ms var(--ease);
+}
+
+.login-eye[data-on='false'] svg {
+  animation: login-eye-off 220ms var(--ease);
+}
+
+@keyframes login-eye-on {
+  from {
+    transform: rotate(-24deg) scale(0.82);
+    opacity: 0.35;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes login-eye-off {
+  from {
+    transform: rotate(24deg) scale(0.82);
+    opacity: 0.35;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+/* 主按钮：流光沿渐变移动 + 按下回弹 + 箭头轻推 */
+.login-page .login-submit {
+  background-size: 165% 100%;
+  background-position: 0% 50%;
+  transition:
+    background-position var(--dur) var(--ease),
+    transform 130ms var(--ease),
+    opacity var(--dur) var(--ease);
+}
+
+.login-page .login-submit:hover:not(:disabled) {
+  background-position: 100% 50%;
+}
+
+.login-page .login-submit:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.login-page .login-submit svg {
+  transition: transform 200ms var(--ease);
+}
+
+.login-page .login-submit:hover:not(:disabled) svg {
+  transform: translateX(3px);
+}
+
+/* 错误提示：出现时左右轻晃 2 下，比静态红字更抓眼但不刺眼 */
+.login-error {
+  animation: login-shake 320ms var(--ease);
+}
+
+@keyframes login-shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: translateX(-4px);
+  }
+  40% {
+    transform: translateX(4px);
+  }
+  60% {
+    transform: translateX(-2.5px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+
+/* 提示文字：淡入上浮 */
+.login-hint {
+  animation: login-fade-up 260ms var(--ease) both;
+}

@@ -122,7 +122,7 @@ export function LoginClient() {
   }
 
   return (
-    <div className="relative flex min-h-dvh flex-col overflow-hidden bg-space-900">
+    <div className="login-page relative flex min-h-dvh flex-col overflow-hidden bg-space-900">
       {/* 全屏夜景底图 */}
       <Image
         src="/images/login-bg.jpg"
@@ -130,7 +130,7 @@ export function LoginClient() {
         fill
         priority
         sizes="100vw"
-        className="object-cover"
+        className="login-bg object-cover"
       />
       {/* 右侧轻微压暗，保证玻璃卡上的文字对比度 */}
       <div
@@ -141,11 +141,14 @@ export function LoginClient() {
         }}
         aria-hidden
       />
+      {/* 氛围层：缓慢漂浮的星尘 + 偶发一颗流星（纯装饰，reduced-motion 下自动静止） */}
+      <div className="login-ambient pointer-events-none absolute inset-0" aria-hidden />
+      <span className="login-shooting pointer-events-none absolute" aria-hidden />
 
       {/* 顶部品牌 */}
       <header className="relative z-10 flex items-center gap-3 px-6 py-6 md:px-10">
         <span
-          className="grid h-11 w-11 place-items-center rounded-2xl text-white shadow-glow"
+          className="login-brand grid h-11 w-11 place-items-center rounded-2xl text-white shadow-glow"
           style={{ backgroundImage: 'var(--grad-cta)' }}
           aria-hidden
         >
@@ -159,7 +162,7 @@ export function LoginClient() {
 
       <div className="relative z-10 flex flex-1 items-center justify-center gap-16 px-6 pb-16 lg:justify-between lg:px-16">
         {/* 左侧手写体标语（桌面端） */}
-        <div className="hidden max-w-md lg:block">
+        <div className="login-slogan hidden max-w-md lg:block">
           <p
             className="font-display text-3xl leading-relaxed text-white"
             style={{ textShadow: '0 2px 18px rgba(10,14,35,0.65)' }}
@@ -169,7 +172,7 @@ export function LoginClient() {
             也有需要被看见的生命
           </p>
           {/* 星轨弧线 + 小星（设计稿同款装饰） */}
-          <svg viewBox="0 0 220 40" className="mt-2 h-8 w-56 text-white" aria-hidden>
+          <svg viewBox="0 0 220 40" className="login-trail mt-2 h-8 w-56 text-white" aria-hidden>
             <path
               d="M4 30 C60 14 130 10 196 18"
               fill="none"
@@ -188,7 +191,7 @@ export function LoginClient() {
         {/* 玻璃登录卡 */}
         <section
           aria-label="登录"
-          className="w-full max-w-md rounded-3xl bg-space-900/60 p-7 shadow-glow backdrop-blur-xl ring-1 ring-white/10 md:p-8"
+          className="login-card relative w-full max-w-md rounded-3xl bg-space-900/60 p-7 shadow-glow backdrop-blur-xl ring-1 ring-white/10 md:p-8"
         >
           {/* 卡右上角流星装饰 */}
           <svg
@@ -233,7 +236,9 @@ export function LoginClient() {
                   role="tab"
                   aria-selected={active}
                   onClick={() => switchTab(key)}
-                  className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg text-sm transition-colors duration-star ease-star"
+                  className={`login-tab inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg text-sm transition-colors duration-star ease-star ${
+                    active ? 'login-tab-active' : ''
+                  }`}
                   style={
                     active
                       ? { backgroundImage: 'var(--grad-cta)', color: 'var(--text-hi)' }
@@ -264,7 +269,7 @@ export function LoginClient() {
                 autoComplete="username"
                 spellCheck={false}
                 placeholder={tab === 'student' ? '请输入学号 / 用户名' : '请输入管理员账号'}
-                className="min-h-[46px] w-full rounded-xl bg-space-800/80 pl-10 pr-3 text-sm text-hi ring-1 ring-space-700 outline-none transition-colors duration-star ease-star placeholder:text-lo focus-visible:ring-accent-400"
+                className="login-input min-h-[46px] w-full rounded-xl bg-space-800/80 pl-10 pr-3 text-sm text-hi ring-1 ring-space-700 outline-none transition-colors duration-star ease-star placeholder:text-lo focus-visible:ring-accent-400"
               />
             </label>
 
@@ -281,13 +286,14 @@ export function LoginClient() {
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete={tab === 'student' ? 'current-password' : 'off'}
                 placeholder="请输入密码"
-                className="min-h-[46px] w-full rounded-xl bg-space-800/80 pl-10 pr-10 text-sm text-hi ring-1 ring-space-700 outline-none transition-colors duration-star ease-star placeholder:text-lo focus-visible:ring-accent-400"
+                className="login-input min-h-[46px] w-full rounded-xl bg-space-800/80 pl-10 pr-10 text-sm text-hi ring-1 ring-space-700 outline-none transition-colors duration-star ease-star placeholder:text-lo focus-visible:ring-accent-400"
               />
               <button
                 type="button"
                 onClick={() => setShowPwd((v) => !v)}
                 aria-label={showPwd ? '隐藏密码' : '显示密码'}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-lo transition-colors duration-star ease-star hover:text-hi"
+                data-on={showPwd}
+                className="login-eye absolute right-3 top-1/2 -translate-y-1/2 text-lo transition-colors duration-star ease-star hover:text-hi"
               >
                 {showPwd ? <EyeOff size={16} aria-hidden /> : <Eye size={16} aria-hidden />}
               </button>
@@ -315,12 +321,12 @@ export function LoginClient() {
             )}
 
             {error && (
-              <p role="alert" className="text-xs" style={{ color: 'var(--star-red)' }}>
+              <p role="alert" className="login-error text-xs" style={{ color: 'var(--star-red)' }}>
                 {error}
               </p>
             )}
             {hint && (
-              <p role="status" className="text-xs" style={{ color: 'var(--star-yellow)' }}>
+              <p role="status" className="login-hint text-xs" style={{ color: 'var(--star-yellow)' }}>
                 {hint}
               </p>
             )}
@@ -332,7 +338,7 @@ export function LoginClient() {
                 !password ||
                 (tab === 'student' ? !account.trim() : !adminAccount.trim())
               }
-              className="mt-1 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full text-sm font-medium text-white transition-opacity duration-star ease-star hover:opacity-90 disabled:opacity-40"
+              className="login-submit mt-1 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full text-sm font-medium text-white transition-opacity duration-star ease-star hover:opacity-90 disabled:opacity-40"
               style={{ backgroundImage: 'var(--grad-cta)' }}
             >
               {busy ? '正在登录…' : '登录'}

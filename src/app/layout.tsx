@@ -5,6 +5,7 @@ import '../styles/bento-polish.css';
 import '../styles/glass-polish.css';
 import '../styles/vangogh-theme.css';
 import '../styles/animals-legibility.css';
+import '../styles/login-motion.css';
 import { SITE } from '@/lib/constants';
 import { StarFieldBackground } from '@/components/shell/StarFieldBackground';
 
