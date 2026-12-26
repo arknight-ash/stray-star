@@ -1,0 +1,87 @@
+/**
+ * /animals 图鉴页 · 文字优先（2026-12-26）
+ *
+ * 只作用于图鉴页（.animals-page），不压暗全局背景、不动配色：
+ * 1) 页头到筛选区罩一层顶部渐隐的群青暗幕，让标题/副标题/搜索/筛选不再裸压油画；
+ * 2) 标题与副标题加描影，副标题提到绵纸白；
+ * 3) 卡片（深色玻璃）提实到 90%，chip 提到 88%，卡内小字回到可读对比；
+ * 4) 底部免责声明改成一条深色玻璃条。
+ * 撤回：删除本文件 + layout.tsx 中的 import，或执行 rollback-animals-legibility.sh。
+ */
+
+.animals-page {
+  position: relative;
+  isolation: isolate;
+}
+
+/* 1) 顶部渐隐暗幕：只覆盖页头/搜索/筛选区，到卡片区自然消失 */
+.animals-page::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: -24px;
+  left: -16px;
+  right: -16px;
+  height: 440px;
+  pointer-events: none;
+  border-radius: 0 0 30px 30px;
+  background: linear-gradient(
+    180deg,
+    rgba(8, 22, 51, 0.88) 0%,
+    rgba(8, 22, 51, 0.82) 42%,
+    rgba(8, 22, 51, 0.62) 68%,
+    rgba(8, 22, 51, 0.28) 86%,
+    rgba(8, 22, 51, 0) 100%
+  );
+}
+
+/* 2) 标题与副标题：描影 + 副标题提亮 */
+.animals-page h1 {
+  text-shadow:
+    0 2px 16px rgba(8, 22, 51, 0.95),
+    0 1px 2px rgba(8, 22, 51, 0.9);
+}
+
+.animals-page h1 + p {
+  color: var(--text-hi);
+  text-shadow: 0 1px 10px rgba(8, 22, 51, 0.95);
+}
+
+/* 搜索框与跳转胶囊再实一档，避免亮部透上来 */
+.animals-page form > div {
+  background-color: color-mix(in srgb, var(--space-800) 92%, transparent);
+}
+
+.animals-page form button[type='submit'] {
+  background-color: color-mix(in srgb, var(--space-800) 96%, transparent);
+}
+
+/* 3) 深色玻璃星卡：比默认 82% 更实（90%），只限本页 */
+.animals-page .star-card-glass {
+  background-color: color-mix(in srgb, var(--space-800) 90%, transparent);
+  border-color: color-mix(in srgb, var(--space-700) 95%, transparent);
+  box-shadow:
+    var(--shadow-glow),
+    0 12px 26px -16px rgba(4, 12, 32, 0.9);
+}
+
+.animals-page .star-card-glass:hover {
+  border-color: color-mix(in srgb, var(--accent-400) 55%, transparent);
+}
+
+.animals-page .star-card-glass .chip-glass {
+  background-color: color-mix(in srgb, var(--space-700) 88%, transparent);
+}
+
+/* 4) 免责声明：深色玻璃条，字用绵纸白 */
+.animals-page .animals-disclaimer {
+  display: block;
+  border-radius: 14px;
+  padding: 10px 14px;
+  color: var(--text-hi);
+  background-color: color-mix(in srgb, var(--space-900) 72%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-300) 16%, transparent);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--accent-300) 22%, transparent);
+}

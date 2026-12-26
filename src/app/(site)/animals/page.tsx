@@ -81,7 +81,7 @@ export default async function AnimalsPage({
   const canSupplementLocation = Boolean(adminToken() && isAdminCookieValue(cookie));
 
   return (
-    <PageShell title="星图图鉴" subtitle="每一颗星都对应校园里的一个小家伙">
+    <PageShell title="星图图鉴" subtitle="每一颗星都对应校园里的一个小家伙" className="animals-page">
       {/* 入口：照片墙 / 数据统计（2026-10-26 需求 #2 #4） */}
       <nav aria-label="图鉴相关页面" className="mb-3 flex gap-2">
         <Link
@@ -138,7 +138,7 @@ export default async function AnimalsPage({
                 'inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 text-xs transition-colors duration-star ease-star',
                 active
                   ? `bg-space-700 ${f.key === 'ALL' ? 'text-hi' : HEALTH_META[f.key].text}`
-                  : 'text-lo ring-1 ring-space-700 hover:text-hi',
+                  : 'bg-space-800/80 text-lo ring-1 ring-space-700 hover:text-hi',
               )}
             >
               {/* 选中/未选中都有小圆点做颜色冗余编码，不只靠底色区分 */}
@@ -194,7 +194,7 @@ export default async function AnimalsPage({
 
       {/* 每张星卡上都有一枚健康档徽标 —— 这是健康结论，页面必须带免责声明（R5）。
           之前这一页漏了，图鉴是学生最常翻的一页，漏在这里等于最常见的入口没有护栏。 */}
-      <Disclaimer className="mt-6" />
+      <Disclaimer className="animals-disclaimer mt-6" />
     </PageShell>
   );
 }
